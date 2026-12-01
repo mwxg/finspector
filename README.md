@@ -7,5 +7,5 @@ Finspector is an end-to-end financial fraud detection platform combining cyberse
 With uv installed, run this command from the repository root to install the backend and its development dependencies from the lockfile.
 
 ```powershell
-uv sync --project backend --locked --extra dev
+uv run --project backend --locked --extra dev pytest backend/tests
 ```
