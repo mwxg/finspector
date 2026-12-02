@@ -66,10 +66,10 @@ def split_paysim(transactions: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """Split validated PaySim transactions by observed hour."""
     steps = pd.Index(transactions["step"].unique()).sort_values()
     train_stop = len(steps) * PAYSIM_TRAIN_PERCENT // 100
-    validation_stop = len(steps) * (PAYSIM_TEST_PERCENT + PAYSIM_TRAIN_PERCENT) // 100
+    validation_stop = len(steps) * (PAYSIM_TRAIN_PERCENT + PAYSIM_VALIDATION_PERCENT) // 100
 
     if not 0 < train_stop < validation_stop < len(steps):
-        raise ValueError(f"Too few distinct PaySim steps for {PAYSIM_TRAIN_PERCENT}/{PAYSIM_TEST_PERCENT}/{PAYSIM_VALIDATION_PERCENT} split")
+        raise ValueError(f"Too few distinct PaySim steps for {PAYSIM_TRAIN_PERCENT}/{PAYSIM_VALIDATION_PERCENT}/{PAYSIM_TEST_PERCENT} split")
 
     train_end = steps[train_stop - 1]
     validation_end = steps[validation_stop - 1]
