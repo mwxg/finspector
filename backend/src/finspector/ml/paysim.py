@@ -1,6 +1,11 @@
 from pathlib import Path
 import pandas as pd
 import numpy as np
+from finspector.ml.settings import (
+    PAYSIM_TEST_PERCENT,
+    PAYSIM_TRAIN_PERCENT,
+    PAYSIM_VALIDATION_PERCENT,
+)
 
 REQUIRED_COLUMNS = ("type", "amount", "isFraud", "step")
 
@@ -55,4 +60,23 @@ def summarize_paysim(transactions: pd.DataFrame) -> dict[str, int | float]:
         "fraud_rate": fraud_count / transaction_count,
         "min_step": int(transactions["step"].min()),
         "max_step": int(transactions["step"].max()),
+    }
+
+def split_paysim(transactions: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Split validated PaySim transactions by observed hour."""
+    steps = pd.Index(transactions["step"].unique()).sort_values()
+    train_stop = len(steps) * PAYSIM_TRAIN_PERCENT // 100
+    validation_stop = len(steps) * (PAYSIM_TEST_PERCENT + PAYSIM_TRAIN_PERCENT) // 100
+
+    if not 0 < train_stop < validation_stop < len(steps):
+        raise ValueError(f"Too few distinct PaySim steps for {PAYSIM_TRAIN_PERCENT}/{PAYSIM_TEST_PERCENT}/{PAYSIM_VALIDATION_PERCENT} split")
+
+    train_end = steps[train_stop - 1]
+    validation_end = steps[validation_stop - 1]
+    step = transactions["step"]
+
+    return {
+        "train": transactions.loc[step <= train_end],
+        "validation": transactions.loc[(step > train_end) & (step <= validation_end)],
+        "test": transactions.loc[step > validation_end],
     }

@@ -2,6 +2,12 @@ import pytest
 
 from finspector.ml.paysim import load_paysim, summarize_paysim
 
+from finspector.ml.settings import (
+    PAYSIM_TEST_PERCENT,
+    PAYSIM_TRAIN_PERCENT,
+    PAYSIM_VALIDATION_PERCENT
+)
+
 
 def test_load_and_summarize_paysim(tmp_path):
     path = tmp_path / "paysim.csv"
@@ -35,9 +41,15 @@ def test_load_and_summarize_paysim(tmp_path):
     ],
     ids=["missing-label-column", "invalid-label"],
 )
+
 def test_load_paysim_rejects_invalid_labels(tmp_path, csv_text):
     path = tmp_path / "paysim.csv"
     path.write_text(csv_text, encoding="utf-8")
 
     with pytest.raises(ValueError, match="isFraud"):
         load_paysim(path)
+
+def test_default_paysim_split_percentages_sum_to_100():
+    total = PAYSIM_TRAIN_PERCENT + PAYSIM_VALIDATION_PERCENT + PAYSIM_TEST_PERCENT
+
+    assert total == 100, f"PaySim split percentages add up to {total}, expected 100"
