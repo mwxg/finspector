@@ -1,6 +1,7 @@
 import pytest
+import pandas as pd
 
-from finspector.ml.paysim import load_paysim, summarize_paysim
+from finspector.ml.paysim import load_paysim, summarize_paysim, split_paysim
 
 from finspector.ml.settings import (
     PAYSIM_TEST_PERCENT,
@@ -53,3 +54,18 @@ def test_default_paysim_split_percentages_sum_to_100():
     total = PAYSIM_TRAIN_PERCENT + PAYSIM_VALIDATION_PERCENT + PAYSIM_TEST_PERCENT
 
     assert total == 100, f"PaySim split percentages add up to {total}, expected 100"
+
+def test_split_paysim_keeps_observed_hours_together_in_order():
+    transactions = pd.DataFrame({"step": [90, 7, 1, 21, 10, 5, 30, 9, 20, 7, 2, 10]})
+
+    splits = split_paysim(transactions)
+
+    assert set(splits) == {"train", "validation", "test"}
+    assert set(splits["train"]["step"]) == {1, 2, 5, 7, 9, 10}
+    assert set(splits["validation"]["step"]) == {20, 21}
+    assert set(splits["test"]["step"]) == {30, 90}
+
+    split_indices = [
+        index for partition in splits.values() for index in partition.index
+    ]
+    assert sorted(split_indices) == transactions.index.tolist()
