@@ -3,6 +3,7 @@ from finspector.ml.paysim import load_paysim, split_paysim
 import numpy as np
 import argparse
 import json
+import pickle
 from pathlib import Path
 from sklearn.metrics import average_precision_score
 from sklearn.compose import ColumnTransformer
@@ -45,7 +46,7 @@ def evaluate_scores(transactions, scores, alert_budget=1_000):
         ),
     }
 
-def run_experiment(csv_path: str | Path) -> dict:
+def run_experiment(csv_path: str | Path, *, model_out: Path | None = None) -> dict:
     # load transactions and split them chronologically by simulated hour
     splits = split_paysim(load_paysim(csv_path))
     train = splits["train"]
@@ -86,14 +87,26 @@ def run_experiment(csv_path: str | Path) -> dict:
         validation, type_only_scores
     )
 
+    if model_out is not None:
+        model_out.parent.mkdir(parents=True, exist_ok=True)
+        with model_out.open("wb") as model_file:
+            pickle.dump(type_and_amount_model, model_file)
+
     return results
 
 def main():
     parser = argparse.ArgumentParser(description="Train and evaluate PaySim baselines.")
     parser.add_argument("csv_path", type=Path)
+    parser.add_argument(
+        "--model-out",
+        type=Path,
+        help="path to save the fitted type-and-amount pipelione",
+    )
     args = parser.parse_args()
 
-    print(json.dumps(run_experiment(args.csv_path), indent=2))
+    results = run_experiment(args.csv_path, model_out=args.model_out)
+
+    print(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":
