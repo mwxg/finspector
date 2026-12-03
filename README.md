@@ -37,3 +37,5 @@ From the repository root, use the model exported by the training command to scor
 uv run --project backend --locked python -m finspector.ml.score_paysim_batch artifacts/paysim_logistic.pkl artifacts/sample_transactions.csv artifacts/scored_transactions.csv
 ```
 The input CSV must contain `type` and `amount` columns. The command writes a new CSV with the original fields and row order preserved, plus a `fraud_score` column.
+
+Add `--top 1000` to write up to 1,000 transactions in descending fraud score order. Rows with equal scores keep their input order. Omit `--top` to score every row and keep the original order.

@@ -34,7 +34,16 @@ def main():
     parser.add_argument("model_path", type=Path)
     parser.add_argument("input_csv", type=Path)
     parser.add_argument("output_csv", type=Path)
+    parser.add_argument(
+        "--top",
+        type=int,
+        metavar="N",
+        help="write only the N highest-scored transactions",
+    )
     args = parser.parse_args()
+
+    if args.top is not None and args.top < 1:
+        parser.error("--top must be a positive integer")
 
     if args.input_csv.resolve() == args.output_csv.resolve():
         parser.error("output_csv must be different from input_csv")
@@ -44,6 +53,12 @@ def main():
         with args.model_path.open("rb") as model_file:
             model = pickle.load(model_file)
         scored = score_transactions(model, transactions)
+
+        if args.top is not None:
+            scored = scored.sort_values(
+                "fraud_score", ascending=False, kind="stable"
+            ).head(args.top)
+
         scored.to_csv(args.output_csv, index=False)
     except (OSError, EOFError, pickle.UnpicklingError, ValueError) as error:
         parser.error(str(error))
