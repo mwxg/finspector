@@ -19,3 +19,13 @@ uv run --project backend --locked python -m finspector.ml.train_paysim data/raw/
 ```
 
 The command prints the validation and test metrics as JSON. The optional `--model-out` flag saves the fitted type-and-amount logistic regression pipeline, including its preprocessing. Git ignores the `artifacts/` directory.
+
+## Score a PaySim transaction
+
+From the repository root, use the model exported by the training command to score a transaction by its type and amount.
+
+```powershell
+uv run --project backend --locked python -m finspector.ml.score_paysim artifacts/paysim_logistic.pkl --type TRANSFER --amount 500
+```
+
+The command prints a JSON object with `fraud_score`, the model's estimated fraud probability between 0 and 1. With the baseline model, the example returns approximately `{"fraud_score": 0.00006229}`.
