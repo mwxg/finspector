@@ -27,5 +27,13 @@ From the repository root, use the model exported by the training command to scor
 ```powershell
 uv run --project backend --locked python -m finspector.ml.score_paysim artifacts/paysim_logistic.pkl --type TRANSFER --amount 500
 ```
-
 The command prints a JSON object with `fraud_score`, the model's estimated fraud probability between 0 and 1. With the baseline model, the example returns approximately `{"fraud_score": 0.00006229}`.
+
+## Score a PaySim CSV
+
+From the repository root, use the model exported by the training command to score a CSV of transactions.
+
+```powershell
+uv run --project backend --locked python -m finspector.ml.score_paysim_batch artifacts/paysim_logistic.pkl artifacts/sample_transactions.csv artifacts/scored_transactions.csv
+```
+The input CSV must contain `type` and `amount` columns. The command writes a new CSV with the original fields and row order preserved, plus a `fraud_score` column.
