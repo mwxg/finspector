@@ -39,3 +39,30 @@ uv run --project backend --locked python -m finspector.ml.score_paysim_batch art
 The input CSV must contain `type` and `amount` columns. The command writes a new CSV with the original fields and row order preserved, plus a `fraud_score` column.
 
 Add `--top 1000` to write up to 1,000 transactions in descending fraud score order. Rows with equal scores keep their input order. Omit `--top` to score every row and keep the original order.
+
+## Run the PaySim review queue API
+
+Export the model to `artifacts/paysim_logistic.pkl` using the training command above. From the repository root, start the local server:
+
+```powershell
+uv run --project backend --locked python -m uvicorn finspector.api:app
+```
+
+In a second PowerShell terminal, send a batch to `POST /review-queue`:
+
+```powershell
+$body = @{
+    limit = 2
+    transactions = @(
+        @{ transaction_id = "001"; type = "CASH_OUT"; amount = 100 }
+        @{ transaction_id = "002"; type = "TRANSFER"; amount = 500 }
+        @{ transaction_id = "003"; type = "TRANSFER"; amount = 500 }
+    )
+} | ConvertTo-Json -Depth 4
+
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/review-queue `
+    -ContentType application/json -Body $body |
+    ConvertTo-Json -Depth 4
+```
+
+The response contains up to `limit` transactions with a `fraud_score` on each row. With the baseline model, the example returns `002` and `003` in that order. Their scores tie, so they keep their input order.

@@ -29,6 +29,9 @@ def score_transactions(model: Pipeline, transactions: pd.DataFrame) -> pd.DataFr
     scores = model.predict_proba(features)[:, 1]
     return transactions.assign(fraud_score=scores)
 
+def rank_transactions(scored: pd.DataFrame, limit: int) -> pd.DataFrame:
+    return scored.sort_values("fraud_score", ascending=False, kind="stable").head(limit)
+
 def main():
     parser = argparse.ArgumentParser(description="Score a CSV of PaySim transactions.")
     parser.add_argument("model_path", type=Path)
@@ -55,9 +58,7 @@ def main():
         scored = score_transactions(model, transactions)
 
         if args.top is not None:
-            scored = scored.sort_values(
-                "fraud_score", ascending=False, kind="stable"
-            ).head(args.top)
+            scored = rank_transactions(scored, args.top)
 
         scored.to_csv(args.output_csv, index=False)
     except (OSError, EOFError, pickle.UnpicklingError, ValueError) as error:
